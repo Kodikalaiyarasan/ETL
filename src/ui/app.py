@@ -69,15 +69,15 @@ def _rows_from_query(conn: duckdb.DuckDBPyConnection, query: str) -> tuple[list[
 
 
 def _table_exists(conn: duckdb.DuckDBPyConnection, name: str) -> bool:
-    row = conn.execute(
+    rows = conn.execute(
         """
         SELECT COUNT(*)
         FROM information_schema.tables
         WHERE table_schema = 'main' AND table_name = ?
         """,
         [name],
-    ).fetchone()
-    return bool(row and row[0] > 0)
+    ).fetchall()
+    return bool(rows and rows[0][0] > 0)
 
 
 @app.get("/", response_class=HTMLResponse)

@@ -515,7 +515,7 @@ def _write_clean_table(
         WHERE table_schema = 'main' AND table_name = ?
         """,
         [table_name],
-    ).fetchone()[0]
+    ).fetchall()[0][0]
 
     if df.empty:
         if exists:

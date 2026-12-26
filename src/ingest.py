@@ -98,7 +98,7 @@ def _ensure_staging_table(
         WHERE table_schema = 'main' AND table_name = ?
         """,
         [table_name],
-    ).fetchone()[0]
+    ).fetchall()[0][0]
 
     if not exists:
         col_defs = ", ".join(f"{_quote_ident(col)} VARCHAR" for col in columns)

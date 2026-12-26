@@ -572,7 +572,7 @@ def _write_normalized_table(
             WHERE table_schema = 'main' AND table_name = ?
             """,
             [table_name],
-        ).fetchone()[0]
+        ).fetchall()[0][0]
         if not exists:
             conn.execute(f'CREATE TABLE "{table_name}" AS SELECT * FROM _tmp_norm_df')
         else:
