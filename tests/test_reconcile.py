@@ -221,3 +221,27 @@ def test_field_claims_monotonic_and_orphan_routing(catalog: SourceCatalog) -> No
     assert q_map["CLM-3"] == "ORPHAN_SKU"
     assert q_map["CLM-4"] == "LATE_FUTURE_TIMESTAMP"
 
+
+def test_reconcile_treats_nan_parse_error_code_as_absent(catalog: SourceCatalog) -> None:
+    """Regression test for pandas 3.x turning None string cells into float('nan')."""
+    from src.reconcile import _reconcile_bench_tests
+
+    df = pd.DataFrame(
+        [
+            {
+                **_base_row("BT-OK", "h_ok", source_name="bench_tests", row_num=1),
+                "batch_id": "B202501-01",
+                "event_date": "2025-05-01",
+                "load_kn": 8.5,
+                "pressure_psi": 34.8,
+                "temp_c": 62.0,
+                "cycles": 48000.0,
+                "parse_error_code": float("nan"),
+                "parse_error_detail": float("nan"),
+            }
+        ]
+    )
+    clean, quarantined, _stats = _reconcile_bench_tests(df, catalog)
+    assert list(clean["record_id"]) == ["BT-OK"]
+    assert quarantined == []
+

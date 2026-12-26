@@ -54,11 +54,23 @@ def _make_quarantine_entry(
     }
 
 
-def _check_date_future(event_date_str: str | None, as_of: date) -> tuple[str, str] | None:
-    if not event_date_str:
+def _is_present(value: Any) -> bool:
+    """Return True only for non-null, non-NaN, non-empty values (safe across pandas 2.x/3.x)."""
+    if value is None:
+        return False
+    try:
+        if pd.isna(value):
+            return False
+    except (TypeError, ValueError):
+        pass
+    return str(value).strip() != ""
+
+
+def _check_date_future(event_date_str: Any, as_of: date) -> tuple[str, str] | None:
+    if not _is_present(event_date_str):
         return None
     try:
-        dt = date.fromisoformat(str(event_date_str))
+        dt = date.fromisoformat(str(event_date_str).strip())
     except ValueError:
         return ("INVALID_DATA_TYPE", f"Unparseable date: {event_date_str}")
     if dt > as_of:
@@ -164,7 +176,8 @@ def _split_duplicates(
     """
     grouped: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
-        key = str(row.get("record_id", "")).strip()
+        raw_key = row.get("record_id", "")
+        key = str(raw_key).strip() if _is_present(raw_key) else ""
         grouped.setdefault(key, []).append(row)
 
     kept: list[dict[str, Any]] = []
@@ -222,7 +235,7 @@ def _reconcile_bench_tests(
 
     for row in deduped:
         reasons: list[tuple[str, str]] = []
-        if row.get("parse_error_code"):
+        if _is_present(row.get("parse_error_code")):
             reasons.append((str(row["parse_error_code"]), str(row["parse_error_detail"])))
         future_issue = _check_date_future(row.get("event_date"), catalog.as_of_date)
         if future_issue:
@@ -316,7 +329,7 @@ def _reconcile_sim_exports(
 
     for row in deduped:
         reasons: list[tuple[str, str]] = []
-        if row.get("parse_error_code"):
+        if _is_present(row.get("parse_error_code")):
             reasons.append((str(row["parse_error_code"]), str(row["parse_error_detail"])))
 
         # Flag probable unit mismatches before generic bounds checks
@@ -417,7 +430,7 @@ def _reconcile_field_claims(
 
     for row in deduped:
         reasons: list[tuple[str, str]] = []
-        if row.get("parse_error_code"):
+        if _is_present(row.get("parse_error_code")):
             reasons.append((str(row["parse_error_code"]), str(row["parse_error_detail"])))
 
         future_issue = _check_date_future(row.get("event_date"), catalog.as_of_date)
@@ -426,7 +439,8 @@ def _reconcile_field_claims(
 
         reasons.extend(_check_bounds(row, src.bounds))
 
-        sev = str(row.get("severity", "")).strip().upper()
+        sev_raw = row.get("severity", "")
+        sev = str(sev_raw).strip().upper() if _is_present(sev_raw) else ""
         if allowed_severity and sev and sev not in allowed_severity:
             reasons.append(
                 (
@@ -451,9 +465,9 @@ def _reconcile_field_claims(
                 )
             )
             stats["UNMATCHED"] += 1
-        elif row.get("event_date"):
+        elif _is_present(row.get("event_date")):
             try:
-                claim_dt = date.fromisoformat(str(row["event_date"]))
+                claim_dt = date.fromisoformat(str(row["event_date"]).strip())
                 earliest_bench_dt = bench_refs[matched_sku]["earliest_date"]
                 if claim_dt < earliest_bench_dt:
                     reasons.append(
@@ -492,19 +506,32 @@ def _write_clean_table(
     table_name: str,
     df: pd.DataFrame,
     run_id: str,
+    normalized_table: str | None = None,
 ) -> None:
+    exists = conn.execute(
+        """
+        SELECT COUNT(*)
+        FROM information_schema.tables
+        WHERE table_schema = 'main' AND table_name = ?
+        """,
+        [table_name],
+    ).fetchone()[0]
+
     if df.empty:
+        if exists:
+            conn.execute(f'DELETE FROM "{table_name}" WHERE run_id = ?', [run_id])
+        elif normalized_table:
+            conn.execute(
+                f'CREATE TABLE "{table_name}" AS '
+                f'SELECT *, CAST(NULL AS VARCHAR) AS canonical_sku, '
+                f'CAST(NULL AS VARCHAR) AS sku_match_method, '
+                f'CAST(NULL AS DOUBLE) AS match_confidence '
+                f'FROM "{normalized_table}" WHERE 1 = 0'
+            )
         return
+
     conn.register("_tmp_clean_df", df)
     try:
-        exists = conn.execute(
-            """
-            SELECT COUNT(*)
-            FROM information_schema.tables
-            WHERE table_schema = 'main' AND table_name = ?
-            """,
-            [table_name],
-        ).fetchone()[0]
         if not exists:
             conn.execute(f'CREATE TABLE "{table_name}" AS SELECT * FROM _tmp_clean_df')
         else:
@@ -576,9 +603,27 @@ def reconcile_all(
         else pd.DataFrame(columns=quarantine_cols)
     )
 
-    _write_clean_table(conn, catalog.sources["bench_tests"].clean_table, clean_bench, run_id)
-    _write_clean_table(conn, catalog.sources["sim_exports"].clean_table, clean_sim, run_id)
-    _write_clean_table(conn, catalog.sources["field_claims"].clean_table, clean_claims, run_id)
+    _write_clean_table(
+        conn,
+        catalog.sources["bench_tests"].clean_table,
+        clean_bench,
+        run_id,
+        normalized_table=catalog.sources["bench_tests"].normalized_table,
+    )
+    _write_clean_table(
+        conn,
+        catalog.sources["sim_exports"].clean_table,
+        clean_sim,
+        run_id,
+        normalized_table=catalog.sources["sim_exports"].normalized_table,
+    )
+    _write_clean_table(
+        conn,
+        catalog.sources["field_claims"].clean_table,
+        clean_claims,
+        run_id,
+        normalized_table=catalog.sources["field_claims"].normalized_table,
+    )
     _write_quarantine_table(conn, quarantine_df, run_id)
 
     matched_sim_skus = (

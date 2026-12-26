@@ -155,6 +155,11 @@ def parse_semver_tuple(version: str | None) -> tuple[int, ...]:
 def _clean_optional_str(value: Any) -> str | None:
     if value is None:
         return None
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
     text = str(value).strip()
     return text if text != "" else None
 
