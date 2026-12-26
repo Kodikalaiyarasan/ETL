@@ -1,0 +1,13 @@
+services:
+  apollo-reconciliation:
+    build: .
+    image: apollo-reconciliation:latest
+    container_name: apollo-reconciliation
+    ports:
+      - "6065:6065"
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./config:/app/config:ro
+    restart: unless-stopped
+

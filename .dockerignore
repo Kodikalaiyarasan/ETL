@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+.vscode/
+.idea/
+data/warehouse.duckdb
+data/warehouse.duckdb.wal
+data/uploads/
+*.log
+tests/
+

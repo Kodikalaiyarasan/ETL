@@ -1,0 +1,590 @@
+{
+  "run_id": "run_20261226T084720_202199Z",
+  "pipeline_name": "Multi-Source Engineering Data Reconciliation & Quality Pipeline",
+  "catalog_version": "1.0.0",
+  "as_of_date": "2026-12-24",
+  "generated_at": "2026-12-26T08:47:21.091097+00:00",
+  "overall": {
+    "total_rows": 191,
+    "passed_rows": 150,
+    "quarantined_rows": 41,
+    "pass_rate_pct": 78.53,
+    "row_conservation_verified": true,
+    "bench_sku_count": 15,
+    "matched_sim_sku_count": 14,
+    "sim_vs_bench_coverage_pct": 93.33
+  },
+  "quarantine_by_reason": {
+    "DUP_EXACT_ROW": 5,
+    "DUP_KEY_CONFLICT": 6,
+    "INVALID_ENUM_VALUE": 1,
+    "LATE_FUTURE_TIMESTAMP": 2,
+    "MISSING_REQUIRED_VALUE": 4,
+    "MONOTONIC_DATE_VIOLATION": 1,
+    "ORPHAN_SKU": 5,
+    "OUT_OF_BOUNDS": 2,
+    "STALE_SIM_VERSION": 12,
+    "UNIT_MISMATCH_SUSPECTED": 2,
+    "VALUE_CONFLICT": 1
+  },
+  "sources": {
+    "bench_tests": {
+      "total_rows": 78,
+      "passed_rows": 71,
+      "quarantined_rows": 7,
+      "pass_rate_pct": 91.03,
+      "orphan_count": 0,
+      "orphan_pct": 0.0,
+      "row_conservation_ok": true,
+      "quarantine_by_reason": {
+        "DUP_EXACT_ROW": 2,
+        "DUP_KEY_CONFLICT": 2,
+        "MISSING_REQUIRED_VALUE": 1,
+        "OUT_OF_BOUNDS": 2
+      },
+      "match_breakdown": {
+        "EXACT": 66,
+        "NORMALIZED": 5,
+        "FUZZY": 0,
+        "UNMATCHED": 0
+      }
+    },
+    "sim_exports": {
+      "total_rows": 35,
+      "passed_rows": 14,
+      "quarantined_rows": 21,
+      "pass_rate_pct": 40.0,
+      "orphan_count": 1,
+      "orphan_pct": 2.86,
+      "row_conservation_ok": true,
+      "quarantine_by_reason": {
+        "DUP_EXACT_ROW": 1,
+        "DUP_KEY_CONFLICT": 2,
+        "MISSING_REQUIRED_VALUE": 2,
+        "ORPHAN_SKU": 1,
+        "STALE_SIM_VERSION": 12,
+        "UNIT_MISMATCH_SUSPECTED": 2,
+        "VALUE_CONFLICT": 1
+      },
+      "match_breakdown": {
+        "EXACT": 12,
+        "NORMALIZED": 2,
+        "FUZZY": 0,
+        "UNMATCHED": 1
+      }
+    },
+    "field_claims": {
+      "total_rows": 78,
+      "passed_rows": 65,
+      "quarantined_rows": 13,
+      "pass_rate_pct": 83.33,
+      "orphan_count": 4,
+      "orphan_pct": 5.13,
+      "row_conservation_ok": true,
+      "quarantine_by_reason": {
+        "DUP_EXACT_ROW": 2,
+        "DUP_KEY_CONFLICT": 2,
+        "INVALID_ENUM_VALUE": 1,
+        "LATE_FUTURE_TIMESTAMP": 2,
+        "MISSING_REQUIRED_VALUE": 1,
+        "MONOTONIC_DATE_VIOLATION": 1,
+        "ORPHAN_SKU": 4
+      },
+      "match_breakdown": {
+        "EXACT": 18,
+        "NORMALIZED": 44,
+        "FUZZY": 3,
+        "UNMATCHED": 4
+      }
+    }
+  },
+  "sim_vs_bench_drift": {
+    "sku_pairs_evaluated": 14,
+    "mean_abs_drift_pct": 12.48,
+    "median_abs_drift_pct": 15.89,
+    "aligned_count": 6,
+    "over_predict_count": 7,
+    "under_predict_count": 1
+  },
+  "dq_checks": {
+    "total_checks": 43,
+    "passed": 43,
+    "warnings": 0,
+    "failed": 0,
+    "details": [
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "schema_contract_drift",
+        "check_category": "schema",
+        "status": "PASS",
+        "observed_value": "exact match",
+        "threshold_value": "exact match",
+        "details": "All expected columns match source_catalog.yaml"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "refresh_sla",
+        "check_category": "freshness",
+        "status": "PASS",
+        "observed_value": "0.68h",
+        "threshold_value": "<= 24h",
+        "details": "File age within SLA"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "row_conservation",
+        "check_category": "lineage",
+        "status": "PASS",
+        "observed_value": "71 + 7 = 78",
+        "threshold_value": "== 78",
+        "details": "Zero silent row drops verified"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:run_id",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 0.00%",
+        "details": "Raw null rate check for run_id"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:tire_sku",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 0.00%",
+        "details": "Raw null rate check for tire_sku"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:batch_id",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for batch_id"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:test_date",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for test_date"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:load_kn",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for load_kn"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:pressure_bar",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for pressure_bar"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:temp_c",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for temp_c"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "null_threshold:cycles_to_fail",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "1.28% (1/78)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for cycles_to_fail"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "domain_bounds:load_kn",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [2, 25]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "domain_bounds:pressure_psi",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [18, 140]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "domain_bounds:temp_c",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [-20, 140]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "bench_tests",
+        "check_name": "domain_bounds:cycles",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [500, 500000]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "schema_contract_drift",
+        "check_category": "schema",
+        "status": "PASS",
+        "observed_value": "exact match",
+        "threshold_value": "exact match",
+        "details": "All expected columns match source_catalog.yaml"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "refresh_sla",
+        "check_category": "freshness",
+        "status": "PASS",
+        "observed_value": "0.68h",
+        "threshold_value": "<= 48h",
+        "details": "File age within SLA"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "row_conservation",
+        "check_category": "lineage",
+        "status": "PASS",
+        "observed_value": "14 + 21 = 35",
+        "threshold_value": "== 35",
+        "details": "Zero silent row drops verified"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:sim_id",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/35)",
+        "threshold_value": "<= 0.00%",
+        "details": "Raw null rate check for sim_id"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:sku_code",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/35)",
+        "threshold_value": "<= 0.00%",
+        "details": "Raw null rate check for sku_code"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:sim_version",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/35)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for sim_version"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:run_date",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/35)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for run_date"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:load_n",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "2.86% (1/35)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for load_n"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:pressure_psi",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/35)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for pressure_psi"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:temp_f",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/35)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for temp_f"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "null_threshold:pred_cycles",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "2.86% (1/35)",
+        "threshold_value": "<= 8.00%",
+        "details": "Raw null rate check for pred_cycles"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "domain_bounds:load_kn",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [2, 25]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "domain_bounds:pressure_psi",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [18, 140]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "domain_bounds:temp_c",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [-20, 140]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "domain_bounds:cycles",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [500, 500000]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "sim_exports",
+        "check_name": "referential_integrity:bench_sku",
+        "check_category": "integrity",
+        "status": "PASS",
+        "observed_value": "0 unmatched clean rows",
+        "threshold_value": "0 unmatched",
+        "details": "All clean rows resolve to a canonical bench SKU"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "schema_contract_drift",
+        "check_category": "schema",
+        "status": "PASS",
+        "observed_value": "exact match",
+        "threshold_value": "exact match",
+        "details": "All expected columns match source_catalog.yaml"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "refresh_sla",
+        "check_category": "freshness",
+        "status": "PASS",
+        "observed_value": "0.68h",
+        "threshold_value": "<= 12h",
+        "details": "File age within SLA"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "row_conservation",
+        "check_category": "lineage",
+        "status": "PASS",
+        "observed_value": "65 + 13 = 78",
+        "threshold_value": "== 78",
+        "details": "Zero silent row drops verified"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "null_threshold:claim_id",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 0.00%",
+        "details": "Raw null rate check for claim_id"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "null_threshold:product_ref",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 2.00%",
+        "details": "Raw null rate check for product_ref"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "null_threshold:claim_date",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for claim_date"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "null_threshold:mileage_km",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "1.28% (1/78)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for mileage_km"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "null_threshold:failure_mode",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for failure_mode"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "null_threshold:severity",
+        "check_category": "completeness",
+        "status": "PASS",
+        "observed_value": "0.00% (0/78)",
+        "threshold_value": "<= 5.00%",
+        "details": "Raw null rate check for severity"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "domain_bounds:mileage_km",
+        "check_category": "validity",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "Clean rows verified within [0, 400000]"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "referential_integrity:bench_sku",
+        "check_category": "integrity",
+        "status": "PASS",
+        "observed_value": "0 unmatched clean rows",
+        "threshold_value": "0 unmatched",
+        "details": "All clean rows resolve to a canonical bench SKU"
+      },
+      {
+        "run_id": "run_20261226T084720_202199Z",
+        "checked_at": "2026-12-26T08:47:20.873070+00:00",
+        "source_name": "field_claims",
+        "check_name": "monotonic_dates:claim_after_bench",
+        "check_category": "temporal",
+        "status": "PASS",
+        "observed_value": "0 violations",
+        "threshold_value": "0 violations",
+        "details": "All clean claims occur on or after earliest bench test for SKU"
+      }
+    ]
+  }
+}

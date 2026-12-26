@@ -1,0 +1,209 @@
+schema_version: "1.0.0"
+pipeline_name: "Multi-Source Engineering Data Reconciliation & Quality Pipeline"
+as_of_date: "2026-12-24"
+
+canonical_units:
+  load: "kN"
+  pressure: "psi"
+  temperature: "C"
+  cycles: "cycles"
+  mileage: "km"
+
+reconciliation:
+  fuzzy_match_threshold: 0.85
+  fuzzy_auto_accept_threshold: 0.88
+  operating_condition_tolerance:
+    load_kn_rel: 0.15
+    pressure_psi_rel: 0.15
+    temp_c_abs: 10.0
+  drift_tolerance_pct: 15.0
+
+sources:
+  bench_tests:
+    name: "bench_tests"
+    description: "Physical laboratory endurance test-bench logs"
+    file_path: "data/raw/bench_tests.csv"
+    staging_table: "stg_bench_tests"
+    normalized_table: "norm_bench_tests"
+    clean_table: "clean_bench_tests"
+    primary_keys:
+      - "run_id"
+    refresh_sla_hours: 24
+    expected_columns:
+      - "run_id"
+      - "tire_sku"
+      - "batch_id"
+      - "test_date"
+      - "load_kn"
+      - "pressure_bar"
+      - "temp_c"
+      - "cycles_to_fail"
+    column_mapping:
+      run_id: "record_id"
+      tire_sku: "raw_sku"
+      batch_id: "batch_id"
+      test_date: "event_date"
+      load_kn: "load_orig_value"
+      pressure_bar: "pressure_orig_value"
+      temp_c: "temp_orig_value"
+      cycles_to_fail: "cycles"
+    data_types:
+      run_id: "string"
+      tire_sku: "string"
+      batch_id: "string"
+      test_date: "date"
+      load_kn: "float"
+      pressure_bar: "float"
+      temp_c: "float"
+      cycles_to_fail: "float"
+    unit_specs:
+      load_kn: "kN"
+      pressure_bar: "bar"
+      temp_c: "C"
+      cycles_to_fail: "cycles"
+    required_columns:
+      - "run_id"
+      - "tire_sku"
+      - "batch_id"
+      - "test_date"
+      - "load_kn"
+      - "pressure_bar"
+      - "temp_c"
+      - "cycles_to_fail"
+    null_thresholds:
+      run_id: 0.0
+      tire_sku: 0.0
+      batch_id: 0.02
+      test_date: 0.02
+      load_kn: 0.02
+      pressure_bar: 0.02
+      temp_c: 0.02
+      cycles_to_fail: 0.05
+    bounds:
+      load_kn: [2.0, 25.0]
+      pressure_psi: [18.0, 140.0]
+      temp_c: [-20.0, 140.0]
+      cycles: [500.0, 500000.0]
+
+  sim_exports:
+    name: "sim_exports"
+    description: "Virtual finite-element simulation exports"
+    file_path: "data/raw/sim_exports.csv"
+    staging_table: "stg_sim_exports"
+    normalized_table: "norm_sim_exports"
+    clean_table: "clean_sim_exports"
+    primary_keys:
+      - "sim_id"
+    refresh_sla_hours: 48
+    expected_columns:
+      - "sim_id"
+      - "sku_code"
+      - "sim_version"
+      - "run_date"
+      - "load_n"
+      - "pressure_psi"
+      - "temp_f"
+      - "pred_cycles"
+    column_mapping:
+      sim_id: "record_id"
+      sku_code: "raw_sku"
+      sim_version: "sim_version"
+      run_date: "event_date"
+      load_n: "load_orig_value"
+      pressure_psi: "pressure_orig_value"
+      temp_f: "temp_orig_value"
+      pred_cycles: "cycles"
+    data_types:
+      sim_id: "string"
+      sku_code: "string"
+      sim_version: "string"
+      run_date: "date"
+      load_n: "float"
+      pressure_psi: "float"
+      temp_f: "float"
+      pred_cycles: "float"
+    unit_specs:
+      load_n: "N"
+      pressure_psi: "psi"
+      temp_f: "F"
+      pred_cycles: "cycles"
+    required_columns:
+      - "sim_id"
+      - "sku_code"
+      - "sim_version"
+      - "run_date"
+      - "load_n"
+      - "pressure_psi"
+      - "temp_f"
+      - "pred_cycles"
+    null_thresholds:
+      sim_id: 0.0
+      sku_code: 0.0
+      sim_version: 0.02
+      run_date: 0.05
+      load_n: 0.05
+      pressure_psi: 0.05
+      temp_f: 0.05
+      pred_cycles: 0.08
+    bounds:
+      load_kn: [2.0, 25.0]
+      pressure_psi: [18.0, 140.0]
+      temp_c: [-20.0, 140.0]
+      cycles: [500.0, 500000.0]
+
+  field_claims:
+    name: "field_claims"
+    description: "Field warranty and failure claim reports"
+    file_path: "data/raw/field_claims.csv"
+    staging_table: "stg_field_claims"
+    normalized_table: "norm_field_claims"
+    clean_table: "clean_field_claims"
+    primary_keys:
+      - "claim_id"
+    refresh_sla_hours: 12
+    expected_columns:
+      - "claim_id"
+      - "product_ref"
+      - "claim_date"
+      - "mileage_km"
+      - "failure_mode"
+      - "severity"
+    column_mapping:
+      claim_id: "record_id"
+      product_ref: "raw_sku"
+      claim_date: "event_date"
+      mileage_km: "mileage_km"
+      failure_mode: "failure_mode"
+      severity: "severity"
+    data_types:
+      claim_id: "string"
+      product_ref: "string"
+      claim_date: "date"
+      mileage_km: "float"
+      failure_mode: "string"
+      severity: "string"
+    unit_specs:
+      mileage_km: "km"
+    required_columns:
+      - "claim_id"
+      - "product_ref"
+      - "claim_date"
+      - "mileage_km"
+      - "failure_mode"
+      - "severity"
+    null_thresholds:
+      claim_id: 0.0
+      product_ref: 0.02
+      claim_date: 0.05
+      mileage_km: 0.05
+      failure_mode: 0.05
+      severity: 0.05
+    bounds:
+      mileage_km: [0.0, 400000.0]
+    allowed_values:
+      severity:
+        - "LOW"
+        - "MEDIUM"
+        - "HIGH"
+        - "CRITICAL"
+

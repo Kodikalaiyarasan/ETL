@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Engineering Data Reconciliation</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #d5dae0;
+      --border-strong: #bcc4ce;
+      --text: #1c2127;
+      --muted: #5c6672;
+      --accent: #1e4b7a;
+      --accent-hover: #163a60;
+      --ok-bg: #eaf5ee;
+      --ok-text: #1b6535;
+      --warn-bg: #fdf4e3;
+      --warn-text: #8a5600;
+      --err-bg: #fbeaea;
+      --err-text: #922020;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .run-meta {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    nav.tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+    }
+
+    nav.tabs button {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 14px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    nav.tabs button:hover {
+      color: var(--text);
+    }
+
+    nav.tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    nav.tabs .count {
+      margin-left: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-alt);
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .notice {
+      padding: 10px 14px;
+      border-radius: 3px;
+      border: 1px solid;
+      margin-bottom: 16px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .notice.show {
+      display: block;
+    }
+
+    .notice.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: #b7dec3;
+    }
+
+    .notice.err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: #e6b8b8;
+    }
+
+    /* KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+    }
+
+    .kpi .label {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi .value {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .kpi .detail {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Upload table */
+    .upload-list {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .upload-list th,
+    .upload-list td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .upload-list tr:last-child td {
+      border-bottom: none;
+    }
+
+    .upload-list th {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: var(--surface-alt);
+    }
+
+    .src-name {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .src-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .cols-hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .map-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+    }
+
+    .map-box-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .map-item label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-bottom: 2px;
+    }
+
+    .map-item .pair {
+      display: flex;
+      gap: 4px;
+    }
+
+    .map-item select {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 3px 5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .map-item select.col-sel {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .map-item select.unit-sel {
+      width: 64px;
+    }
+
+    .upload-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      margin-top: 12px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    /* Overview 2-col */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: #fff;
+    }
+
+    /* Data tables */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar input[type="search"],
+    .toolbar select {
+      padding: 5px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .toolbar input[type="search"] {
+      width: 220px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.data thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border-strong);
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    table.data thead th.num,
+    table.data tbody td.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.data tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #eceff2;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    table.data tbody td.wrap {
+      white-space: normal;
+      max-width: 360px;
+      word-break: break-word;
+    }
+
+    table.data tbody td.mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    table.data tbody tr:hover {
+      background: #f5f7fa;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+      letter-spacing: 0.01em;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+    }
+
+    .badge-neutral {
+      background: #edf0f4;
+      color: #3a424c;
+    }
+
+    .empty-state {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .meta-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 11.5px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <h1>Engineering Data Reconciliation</h1>
+      <div class="sub">Local DuckDB warehouse &mdash; bench tests, simulation exports, and field claims</div>
+    </div>
+    <div class="run-meta" id="headerMeta">Loading...</div>
+  </header>
+
+  <nav class="tabs" id="tabNav">
+    <button type="button" data-tab="overview" class="active">Overview &amp; Upload</button>
+    <button type="button" data-tab="clean">Reconciled Runs <span class="count" id="cntClean"></span></button>
+    <button type="button" data-tab="drift">Sim vs. Bench <span class="count" id="cntDrift"></span></button>
+    <button type="button" data-tab="quarantine">Quarantine <span class="count" id="cntQuar"></span></button>
+    <button type="button" data-tab="dq">DQ Checks <span class="count" id="cntDq"></span></button>
+  </nav>
+
+  <main>
+    <div id="notice" class="notice"></div>
+
+    <!-- TAB: OVERVIEW & UPLOAD -->
+    <section class="panel active" id="tab-overview">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Upload CSV Datasets &amp; Run Pipeline</h2>
+          <span class="meta-note">Leave any slot empty to reuse the existing file in <code>data/raw/</code></span>
+        </div>
+        <div class="card-body">
+          <form id="uploadForm">
+            <table class="upload-list">
+              <thead>
+                <tr>
+                  <th style="width: 24%;">Source</th>
+                  <th style="width: 34%;">Current baseline</th>
+                  <th style="width: 42%;">Upload replacement CSV (optional)</th>
+                </tr>
+              </thead>
+              <tbody id="uploadRows"></tbody>
+            </table>
+
+            <div class="upload-actions">
+              <label class="checkbox-label">
+                <input type="checkbox" id="strictExtraCols">
+                Fail run if unexpected extra columns are present
+              </label>
+              <div>
+                <button type="button" class="btn" id="clearFilesBtn">Clear selection</button>
+                <button type="submit" class="btn btn-primary" id="runBtn">Run pipeline</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Source Breakdown</h2>
+            <span class="meta-note" id="conservationNote"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th class="num">Raw</th>
+                  <th class="num">Clean</th>
+                  <th class="num">Quar.</th>
+                  <th class="num">Pass %</th>
+                  <th class="num">Orphan %</th>
+                  <th>Match (E/N/F)</th>
+                </tr>
+              </thead>
+              <tbody id="sourceSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Quarantine Reasons</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Failure reason</th>
+                  <th class="num">Count</th>
+                  <th class="num">Share</th>
+                </tr>
+              </thead>
+              <tbody id="reasonSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="chartCard" style="display:none;">
+        <div class="card-header">
+          <h2>Quality Summary Chart</h2>
+          <span class="meta-note">Generated from <code>reports/dq_summary.png</code></span>
+        </div>
+        <div class="card-body chart-wrap">
+          <img id="dqChartImg" alt="Data quality summary chart">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Pipeline Runs</h2>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Started (UTC)</th>
+                <th>Status</th>
+                <th class="num">Total</th>
+                <th class="num">Passed</th>
+                <th class="num">Quarantined</th>
+                <th class="num">Pass %</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: CLEAN RECONCILED RUNS -->
+    <section class="panel" id="tab-clean">
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar-left">
+            <h2 style="margin-right:6px;">Reconciled Runs</h2>
+            <input type="search" id="cleanSearch" placeholder="Filter by SKU, run ID, batch...">
+            <span class="meta-note" id="cleanShown"></span>
+          </div>
+          <a class="btn btn-sm" href="/api/export/clean">Export CSV</a>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Bench ID</th>
+                <th>SKU</th>
+                <th>Batch</th>
+                <th>Test Date</th>
+                <th class="num">Load (kN)</th>
+                <th class="num">Press. (psi)</th>
+                <th class="num">Temp (C)</th>
+                <th class="num">Bench Cycles</th>
+                <th>Sim ID</th>
+                <th>Sim Ver.</th>
+                <th class="num">Sim Cycles</th>
+                <th class="num">Drift %</th>
+                <th class="num">Claims</th>
+                <th class="num">High Sev.</th>
+              </tr>
+            </thead>
+            <tbody id="cleanBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SIM VS BENCH DRIFT -->
+    <section class="panel" id="tab-drift">
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar-left">
+            <h2 style="margin-right:6px;">Simulation vs. Bench Drift</h2>
+            <select id="driftStatusFilter">
+              <option value="">All statuses</option>
+              <option value="ALIGNED">ALIGNED</option>
+              <option value="OVER_PREDICT">OVER_PREDICT</option>
+              <option value="UNDER_PREDICT">UNDER_PREDICT</option>
+            </select>
+            <input type="search" id="driftSearch" placeholder="Filter by SKU...">
+            <span class="meta-note" id="driftShown"></span>
+          </div>
+          <a class="btn btn-sm" href="/api/export/drift">Export CSV</a>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Sim ID</th>
+                <th>Version</th>
+                <th>Match</th>
+                <th class="num">Runs</th>
+                <th class="num">Bench Mean</th>
+                <th class="num">Sim Pred.</th>
+                <th class="num">Delta</th>
+                <th class="num">Drift %</th>
+                <th class="num">Load d (kN)</th>
+                <th class="num">Press. d (psi)</th>
+                <th class="num">Temp d (C)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="driftBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: QUARANTINE -->
+    <section class="panel" id="tab-quarantine">
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar-left">
+            <h2 style="margin-right:6px;">Quarantine Audit</h2>
+            <select id="quarSourceFilter">
+              <option value="">All sources</option>
+            </select>
+            <select id="quarReasonFilter">
+              <option value="">All reasons</option>
+            </select>
+            <input type="search" id="quarSearch" placeholder="Search ID, SKU, detail...">
+            <span class="meta-note" id="quarShown"></span>
+          </div>
+          <a class="btn btn-sm" href="/api/export/quarantine">Export CSV</a>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Record ID</th>
+                <th class="num">Row #</th>
+                <th>Reason</th>
+                <th>Raw SKU</th>
+                <th>Candidate</th>
+                <th class="num">Conf.</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="quarBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: DQ CHECKS -->
+    <section class="panel" id="tab-dq">
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar-left">
+            <h2 style="margin-right:6px;">Automated DQ Checks</h2>
+            <select id="dqStatusFilter">
+              <option value="">All statuses</option>
+              <option value="PASS">PASS</option>
+              <option value="WARN">WARN</option>
+              <option value="FAIL">FAIL</option>
+            </select>
+            <input type="search" id="dqSearch" placeholder="Filter by check or source...">
+            <span class="meta-note" id="dqShown"></span>
+          </div>
+          <a class="btn btn-sm" href="/api/export/dq">Export CSV</a>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Source</th>
+                <th>Category</th>
+                <th>Check</th>
+                <th>Observed</th>
+                <th>Threshold</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="dqBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      catalog: null,
+      results: null,
+      uploadedHeaders: {},
+      manualMapOpen: {}
+    };
+
+    function esc(value) {
+      if (value === null || value === undefined) return "";
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtNum(val, digits = 0) {
+      if (val === null || val === undefined || val === "") return "—";
+      const n = Number(val);
+      if (Number.isNaN(n)) return esc(val);
+      return n.toLocaleString(undefined, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function showNotice(kind, text) {
+      const el = document.getElementById("notice");
+      el.className = "notice show " + kind;
+      el.textContent = text;
+    }
+
+    function hideNotice() {
+      const el = document.getElementById("notice");
+      el.className = "notice";
+      el.textContent = "";
+    }
+
+    // Tab switching
+    document.querySelectorAll("#tabNav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#tabNav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function parseCsvHeaderLine(line) {
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          result.push(cur.trim());
+          cur = "";
+        } else if (ch !== "\r") {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || result.length > 0) result.push(cur.trim());
+      return result.filter(Boolean);
+    }
+
+    async function readCsvHeaders(file) {
+      const slice = file.slice(0, 16384);
+      const text = await slice.text();
+      const firstLine = text.split(/\n/)[0] || "";
+      return parseCsvHeaderLine(firstLine);
+    }
+
+    function renderUploadRows() {
+      const tbody = document.getElementById("uploadRows");
+      if (!state.catalog) return;
+
+      tbody.innerHTML = state.catalog.sources.map(src => {
+        const statusText = src.exists
+          ? `${esc(src.file_path)} (${fmtNum(src.row_count)} rows)`
+          : `${esc(src.file_path)} (missing)`;
+        const headers = state.uploadedHeaders[src.name] || null;
+        const missingDefault = headers
+          ? src.expected_columns.filter(c => !headers.includes(c))
+          : [];
+        const showMapper = Boolean(headers && (missingDefault.length > 0 || state.manualMapOpen[src.name]));
+
+        let mapperHtml = "";
+        if (headers) {
+          const toggleLabel = showMapper ? "Hide column mapping" : "Map columns / units";
+          const mismatchNote = missingDefault.length > 0
+            ? `<div style="font-size:11.5px;color:#8a5600;margin-top:4px;">Uploaded headers differ from catalog (missing: ${esc(missingDefault.join(", "))}). Map columns below before running.</div>`
+            : `<div style="font-size:11.5px;color:#1b6535;margin-top:4px;">All expected columns matched (${headers.length} columns detected). <button type="button" class="link-btn" data-toggle-map="${esc(src.name)}">${toggleLabel}</button></div>`;
+          mapperHtml += mismatchNote;
+
+          if (showMapper) {
+            const fieldsHtml = src.canonical_fields.map(field => {
+              const autoMatch = headers.includes(field.default_raw) ? field.default_raw : "";
+              const opts = [`<option value="">— select —</option>`].concat(
+                headers.map(h => `<option value="${esc(h)}" ${h === autoMatch ? "selected" : ""}>${esc(h)}</option>`)
+              ).join("");
+              let unitHtml = "";
+              if (field.unit_options && field.unit_options.length > 0) {
+                const uOpts = field.unit_options.map(
+                  u => `<option value="${esc(u)}" ${u === field.default_unit ? "selected" : ""}>${esc(u)}</option>`
+                ).join("");
+                unitHtml = `<select class="unit-sel" data-unit-src="${esc(src.name)}" data-unit-can="${esc(field.canonical)}">${uOpts}</select>`;
+              }
+              return `
+                <div class="map-item">
+                  <label>${esc(field.canonical)}</label>
+                  <div class="pair">
+                    <select class="col-sel" data-map-src="${esc(src.name)}" data-map-can="${esc(field.canonical)}">${opts}</select>
+                    ${unitHtml}
+                  </div>
+                </div>`;
+            }).join("");
+            mapperHtml += `<div class="map-box"><div class="map-box-title">Column &amp; unit mapping for ${esc(src.name)}</div><div class="map-grid">${fieldsHtml}</div></div>`;
+          }
+        }
+
+        return `
+          <tr>
+            <td>
+              <div class="src-name">${esc(src.name)}</div>
+              <div class="src-desc">${esc(src.description)}</div>
+            </td>
+            <td>
+              <div class="mono" style="font-size:12px;">${statusText}</div>
+              <div class="cols-hint">Expected: ${esc(src.expected_columns.join(", "))}</div>
+            </td>
+            <td>
+              <input type="file" accept=".csv" id="file-${esc(src.name)}" data-source="${esc(src.name)}">
+              ${mapperHtml}
+            </td>
+          </tr>`;
+      }).join("");
+
+      tbody.querySelectorAll('input[type="file"]').forEach(input => {
+        input.addEventListener("change", async () => {
+          const name = input.dataset.source;
+          if (input.files && input.files[0]) {
+            state.uploadedHeaders[name] = await readCsvHeaders(input.files[0]);
+            state.manualMapOpen[name] = false;
+          } else {
+            delete state.uploadedHeaders[name];
+            delete state.manualMapOpen[name];
+          }
+          // Preserve selected File object across re-render
+          const savedFiles = {};
+          state.catalog.sources.forEach(s => {
+            const el = document.getElementById("file-" + s.name);
+            if (el && el.files && el.files[0]) savedFiles[s.name] = el.files;
+          });
+          renderUploadRows();
+          Object.entries(savedFiles).forEach(([sName, fileList]) => {
+            const el = document.getElementById("file-" + sName);
+            if (el) el.files = fileList;
+          });
+        });
+      });
+
+      tbody.querySelectorAll("[data-toggle-map]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.dataset.toggleMap;
+          state.manualMapOpen[name] = !state.manualMapOpen[name];
+          const savedFiles = {};
+          state.catalog.sources.forEach(s => {
+            const el = document.getElementById("file-" + s.name);
+            if (el && el.files && el.files[0]) savedFiles[s.name] = el.files;
+          });
+          renderUploadRows();
+          Object.entries(savedFiles).forEach(([sName, fileList]) => {
+            const el = document.getElementById("file-" + sName);
+            if (el) el.files = fileList;
+          });
+        });
+      });
+    }
+
+    function statusBadge(status) {
+      if (status === "PASS" || status === "ALIGNED" || status === "SUCCESS") {
+        return `<span class="badge badge-ok">${esc(status)}</span>`;
+      }
+      if (status === "WARN" || status === "UNDER_PREDICT" || status === "RUNNING") {
+        return `<span class="badge badge-warn">${esc(status)}</span>`;
+      }
+      if (status === "FAIL" || status === "OVER_PREDICT" || status === "FAILED") {
+        return `<span class="badge badge-err">${esc(status)}</span>`;
+      }
+      return `<span class="badge badge-neutral">${esc(status)}</span>`;
+    }
+
+    function renderOverview() {
+      const r = state.results;
+      const sc = r && r.scorecard;
+      const kpiGrid = document.getElementById("kpiGrid");
+      const meta = document.getElementById("headerMeta");
+
+      if (!sc) {
+        meta.textContent = "No run recorded yet";
+        kpiGrid.innerHTML = `<div class="kpi" style="grid-column:1/-1;"><div class="detail">Upload CSVs or click "Run pipeline" below to process the baseline datasets.</div></div>`;
+        document.getElementById("sourceSummaryBody").innerHTML = `<tr><td colspan="7" class="empty-state">No processed data yet.</td></tr>`;
+        document.getElementById("reasonSummaryBody").innerHTML = `<tr><td colspan="3" class="empty-state">No quarantined records yet.</td></tr>`;
+        document.getElementById("chartCard").style.display = "none";
+        document.getElementById("historyBody").innerHTML = `<tr><td colspan="7" class="empty-state">No runs yet.</td></tr>`;
+        return;
+      }
+
+      const ov = sc.overall;
+      const dq = sc.dq_checks;
+      const dr = sc.sim_vs_bench_drift;
+      meta.innerHTML = `Last run: ${esc(sc.run_id)}<br>As of: ${esc(sc.as_of_date)}`;
+
+      kpiGrid.innerHTML = `
+        <div class="kpi">
+          <div class="label">Total raw rows</div>
+          <div class="value">${fmtNum(ov.total_rows)}</div>
+          <div class="detail">Across ${Object.keys(sc.sources).length} sources</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Clean reconciled</div>
+          <div class="value">${fmtNum(ov.passed_rows)}</div>
+          <div class="detail">${ov.pass_rate_pct.toFixed(2)}% overall pass rate</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Quarantined</div>
+          <div class="value">${fmtNum(ov.quarantined_rows)}</div>
+          <div class="detail">Held in quarantine_records</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Sim-vs-bench coverage</div>
+          <div class="value">${ov.sim_vs_bench_coverage_pct.toFixed(1)}%</div>
+          <div class="detail">${ov.matched_sim_sku_count}/${ov.bench_sku_count} bench SKUs matched</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Automated DQ checks</div>
+          <div class="value">${dq.passed}/${dq.total_checks}</div>
+          <div class="detail">${dq.warnings} warn, ${dq.failed} fail</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Median |sim drift|</div>
+          <div class="value">${dr.median_abs_drift_pct !== null ? dr.median_abs_drift_pct.toFixed(1) + "%" : "—"}</div>
+          <div class="detail">${dr.aligned_count} aligned, ${dr.over_predict_count} over, ${dr.under_predict_count} under</div>
+        </div>`;
+
+      document.getElementById("conservationNote").textContent =
+        ov.row_conservation_verified ? "Row conservation verified (raw = clean + quarantined)" : "Row conservation mismatch";
+
+      document.getElementById("sourceSummaryBody").innerHTML = Object.entries(sc.sources).map(([name, s]) => {
+        const mb = s.match_breakdown || {};
+        return `
+          <tr>
+            <td class="mono">${esc(name)}</td>
+            <td class="num">${fmtNum(s.total_rows)}</td>
+            <td class="num">${fmtNum(s.passed_rows)}</td>
+            <td class="num">${fmtNum(s.quarantined_rows)}</td>
+            <td class="num">${s.pass_rate_pct.toFixed(1)}%</td>
+            <td class="num">${s.orphan_pct.toFixed(1)}%</td>
+            <td class="mono">${mb.EXACT || 0} / ${mb.NORMALIZED || 0} / ${mb.FUZZY || 0}</td>
+          </tr>`;
+      }).join("");
+
+      const reasons = Object.entries(sc.quarantine_by_reason || {}).sort((a, b) => b[1] - a[1]);
+      const qTotal = Math.max(ov.quarantined_rows, 1);
+      document.getElementById("reasonSummaryBody").innerHTML = reasons.length
+        ? reasons.map(([reason, count]) => `
+            <tr>
+              <td class="mono">${esc(reason)}</td>
+              <td class="num">${fmtNum(count)}</td>
+              <td class="num">${((count / qTotal) * 100).toFixed(1)}%</td>
+            </tr>`).join("")
+        : `<tr><td colspan="3" class="empty-state">No quarantined records.</td></tr>`;
+
+      if (r.chart_available) {
+        document.getElementById("chartCard").style.display = "block";
+        document.getElementById("dqChartImg").src = "/api/chart?t=" + Date.now();
+      } else {
+        document.getElementById("chartCard").style.display = "none";
+      }
+
+      const hist = r.run_history || [];
+      document.getElementById("historyBody").innerHTML = hist.length
+        ? hist.map(h => `
+            <tr>
+              <td class="mono">${esc(h.run_id)}</td>
+              <td class="mono">${esc((h.started_at || "").replace("T", " ").slice(0, 19))}</td>
+              <td>${statusBadge(h.status)}</td>
+              <td class="num">${fmtNum(h.total_rows)}</td>
+              <td class="num">${fmtNum(h.passed_rows)}</td>
+              <td class="num">${fmtNum(h.quarantined_rows)}</td>
+              <td class="num">${h.pass_rate_pct !== null ? Number(h.pass_rate_pct).toFixed(1) + "%" : "—"}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="7" class="empty-state">No runs yet.</td></tr>`;
+    }
+
+    function renderCleanTable() {
+      const all = (state.results && state.results.clean_runs) || [];
+      const q = document.getElementById("cleanSearch").value.trim().toLowerCase();
+      const filtered = q
+        ? all.filter(r =>
+          String(r.canonical_sku || "").toLowerCase().includes(q) ||
+          String(r.bench_run_id || "").toLowerCase().includes(q) ||
+          String(r.batch_id || "").toLowerCase().includes(q) ||
+          String(r.latest_sim_id || "").toLowerCase().includes(q)
+        )
+        : all;
+
+      document.getElementById("cntClean").textContent = all.length ? `(${all.length})` : "";
+      document.getElementById("cleanShown").textContent = `Showing ${filtered.length} of ${all.length}`;
+      document.getElementById("cleanBody").innerHTML = filtered.length
+        ? filtered.map(r => `
+            <tr>
+              <td class="mono">${esc(r.bench_run_id)}</td>
+              <td class="mono">${esc(r.canonical_sku)}</td>
+              <td class="mono">${esc(r.batch_id)}</td>
+              <td class="mono">${esc(r.bench_test_date)}</td>
+              <td class="num">${fmtNum(r.bench_load_kn, 2)}</td>
+              <td class="num">${fmtNum(r.bench_pressure_psi, 2)}</td>
+              <td class="num">${fmtNum(r.bench_temp_c, 1)}</td>
+              <td class="num">${fmtNum(r.bench_cycles_to_fail, 0)}</td>
+              <td class="mono">${esc(r.latest_sim_id || "—")}</td>
+              <td class="mono">${esc(r.latest_sim_version || "—")}</td>
+              <td class="num">${fmtNum(r.sim_pred_cycles, 0)}</td>
+              <td class="num">${r.run_sim_drift_pct !== null && r.run_sim_drift_pct !== undefined ? fmtNum(r.run_sim_drift_pct, 1) + "%" : "—"}</td>
+              <td class="num">${fmtNum(r.field_claim_count, 0)}</td>
+              <td class="num">${fmtNum(r.high_severity_claims, 0)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="14" class="empty-state">No matching records.</td></tr>`;
+    }
+
+    function renderDriftTable() {
+      const all = (state.results && state.results.drift) || [];
+      const st = document.getElementById("driftStatusFilter").value;
+      const q = document.getElementById("driftSearch").value.trim().toLowerCase();
+      const filtered = all.filter(r => {
+        if (st && r.drift_status !== st) return false;
+        if (q && !String(r.canonical_sku || "").toLowerCase().includes(q) && !String(r.sim_id || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("cntDrift").textContent = all.length ? `(${all.length})` : "";
+      document.getElementById("driftShown").textContent = `Showing ${filtered.length} of ${all.length}`;
+      document.getElementById("driftBody").innerHTML = filtered.length
+        ? filtered.map(r => `
+            <tr>
+              <td class="mono">${esc(r.canonical_sku)}</td>
+              <td class="mono">${esc(r.sim_id)}</td>
+              <td class="mono">${esc(r.sim_version)}</td>
+              <td class="mono">${esc(r.sku_match_method)}</td>
+              <td class="num">${fmtNum(r.bench_run_count, 0)}</td>
+              <td class="num">${fmtNum(r.bench_mean_cycles, 0)}</td>
+              <td class="num">${fmtNum(r.sim_pred_cycles, 0)}</td>
+              <td class="num">${fmtNum(r.abs_cycle_delta, 0)}</td>
+              <td class="num">${fmtNum(r.drift_pct, 2)}%</td>
+              <td class="num">${fmtNum(r.load_delta_kn, 2)}</td>
+              <td class="num">${fmtNum(r.pressure_delta_psi, 2)}</td>
+              <td class="num">${fmtNum(r.temp_delta_c, 2)}</td>
+              <td>${statusBadge(r.drift_status)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="13" class="empty-state">No matching records.</td></tr>`;
+    }
+
+    function populateQuarantineFilters() {
+      const all = (state.results && state.results.quarantine) || [];
+      const srcSel = document.getElementById("quarSourceFilter");
+      const rsnSel = document.getElementById("quarReasonFilter");
+      const prevSrc = srcSel.value;
+      const prevRsn = rsnSel.value;
+
+      const sources = [...new Set(all.map(r => r.source_name))].sort();
+      const reasons = [...new Set(all.map(r => r.failure_reason))].sort();
+
+      srcSel.innerHTML = `<option value="">All sources</option>` +
+        sources.map(s => `<option value="${esc(s)}" ${s === prevSrc ? "selected" : ""}>${esc(s)}</option>`).join("");
+      rsnSel.innerHTML = `<option value="">All reasons</option>` +
+        reasons.map(r => `<option value="${esc(r)}" ${r === prevRsn ? "selected" : ""}>${esc(r)}</option>`).join("");
+    }
+
+    function renderQuarantineTable() {
+      const all = (state.results && state.results.quarantine) || [];
+      const src = document.getElementById("quarSourceFilter").value;
+      const rsn = document.getElementById("quarReasonFilter").value;
+      const q = document.getElementById("quarSearch").value.trim().toLowerCase();
+      const filtered = all.filter(r => {
+        if (src && r.source_name !== src) return false;
+        if (rsn && r.failure_reason !== rsn) return false;
+        if (q) {
+          const hay = `${r.record_id} ${r.raw_sku} ${r.failure_detail} ${r.candidate_sku || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("cntQuar").textContent = all.length ? `(${all.length})` : "";
+      document.getElementById("quarShown").textContent = `Showing ${filtered.length} of ${all.length}`;
+      document.getElementById("quarBody").innerHTML = filtered.length
+        ? filtered.map(r => `
+            <tr>
+              <td class="mono">${esc(r.source_name)}</td>
+              <td class="mono">${esc(r.record_id)}</td>
+              <td class="num">${fmtNum(r._raw_row_number, 0)}</td>
+              <td><span class="badge badge-neutral">${esc(r.failure_reason)}</span></td>
+              <td class="mono">${esc(r.raw_sku)}</td>
+              <td class="mono">${esc(r.candidate_sku || "—")}</td>
+              <td class="num">${r.match_confidence !== null && r.match_confidence !== undefined ? Number(r.match_confidence).toFixed(2) : "—"}</td>
+              <td class="wrap">${esc(r.failure_detail)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="8" class="empty-state">No quarantined records match the current filter.</td></tr>`;
+    }
+
+    function renderDqTable() {
+      const all = (state.results && state.results.dq_checks) || [];
+      const st = document.getElementById("dqStatusFilter").value;
+      const q = document.getElementById("dqSearch").value.trim().toLowerCase();
+      const filtered = all.filter(r => {
+        if (st && r.status !== st) return false;
+        if (q) {
+          const hay = `${r.source_name} ${r.check_name} ${r.check_category} ${r.details}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("cntDq").textContent = all.length ? `(${all.length})` : "";
+      document.getElementById("dqShown").textContent = `Showing ${filtered.length} of ${all.length}`;
+      document.getElementById("dqBody").innerHTML = filtered.length
+        ? filtered.map(r => `
+            <tr>
+              <td>${statusBadge(r.status)}</td>
+              <td class="mono">${esc(r.source_name)}</td>
+              <td>${esc(r.check_category)}</td>
+              <td class="mono">${esc(r.check_name)}</td>
+              <td class="mono">${esc(r.observed_value)}</td>
+              <td class="mono">${esc(r.threshold_value)}</td>
+              <td class="wrap">${esc(r.details)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="7" class="empty-state">No matching checks.</td></tr>`;
+    }
+
+    function renderAllResults() {
+      renderOverview();
+      renderCleanTable();
+      renderDriftTable();
+      populateQuarantineFilters();
+      renderQuarantineTable();
+      renderDqTable();
+    }
+
+    async function loadInitial() {
+      try {
+        const [catRes, resRes] = await Promise.all([fetch("/api/catalog"), fetch("/api/results")]);
+        state.catalog = await catRes.json();
+        state.results = await resRes.json();
+        renderUploadRows();
+        renderAllResults();
+      } catch (err) {
+        showNotice("err", "Failed to load data from backend: " + err.message);
+      }
+    }
+
+    document.getElementById("clearFilesBtn").addEventListener("click", () => {
+      state.uploadedHeaders = {};
+      state.manualMapOpen = {};
+      renderUploadRows();
+      hideNotice();
+    });
+
+    document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideNotice();
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      btn.textContent = "Running...";
+
+      const formData = new FormData();
+      const overrides = {};
+
+      for (const src of state.catalog.sources) {
+        const fileEl = document.getElementById("file-" + src.name);
+        if (fileEl && fileEl.files && fileEl.files[0]) {
+          formData.append(src.name, fileEl.files[0]);
+        }
+        const colSelects = document.querySelectorAll(`[data-map-src="${src.name}"]`);
+        if (colSelects.length > 0) {
+          const cols = {};
+          colSelects.forEach(sel => { cols[sel.dataset.mapCan] = sel.value; });
+          const units = {};
+          document.querySelectorAll(`[data-unit-src="${src.name}"]`).forEach(sel => {
+            units[sel.dataset.unitCan] = sel.value;
+          });
+          overrides[src.name] = { columns: cols, units };
+        }
+      }
+
+      formData.append("overrides", JSON.stringify(overrides));
+      formData.append("strict_extra_columns", document.getElementById("strictExtraCols").checked ? "true" : "false");
+
+      try {
+        const resp = await fetch("/api/run", { method: "POST", body: formData });
+        const body = await resp.json();
+        if (!resp.ok) {
+          showNotice("err", body.error || "Pipeline run failed.");
+        } else {
+          const ov = body.overall;
+          showNotice(
+            "ok",
+            `Run ${body.run_id} completed — ${ov.passed_rows} clean, ${ov.quarantined_rows} quarantined (${ov.pass_rate_pct.toFixed(2)}% pass rate).`
+          );
+          const resRes = await fetch("/api/results");
+          state.results = await resRes.json();
+          renderAllResults();
+        }
+      } catch (err) {
+        showNotice("err", "Request error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run pipeline";
+      }
+    });
+
+    // Live table filters
+    document.getElementById("cleanSearch").addEventListener("input", renderCleanTable);
+    document.getElementById("driftSearch").addEventListener("input", renderDriftTable);
+    document.getElementById("driftStatusFilter").addEventListener("change", renderDriftTable);
+    document.getElementById("quarSourceFilter").addEventListener("change", renderQuarantineTable);
+    document.getElementById("quarReasonFilter").addEventListener("change", renderQuarantineTable);
+    document.getElementById("quarSearch").addEventListener("input", renderQuarantineTable);
+    document.getElementById("dqStatusFilter").addEventListener("change", renderDqTable);
+    document.getElementById("dqSearch").addEventListener("input", renderDqTable);
+
+    loadInitial();
+  </script>
+</body>
+
+</html>
